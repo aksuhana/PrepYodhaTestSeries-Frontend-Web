@@ -4,6 +4,8 @@ import ExamLogo from '../components/ExamLogo.jsx'
 import StartModal from '../components/StartModal.jsx'
 import { findExam, testsFor } from '../data/exams.js'
 import { accent } from '../data/themes.js'
+import { useLang } from '../i18n/LangContext.jsx'
+import { pair } from '../i18n/translate.js'
 import { getAttempts } from '../lib/storage.js'
 import { testStatus } from '../lib/stats.js'
 
@@ -12,9 +14,10 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 export default function Exam() {
   const exam = findExam(useParams().examId)
+  const { t, name, title, kind, word } = useLang()
   const [filter, setFilter] = useState('all')
   const [starting, setStarting] = useState(null)
-  if (!exam) return <main className="container"><h2>Exam not found</h2></main>
+  if (!exam) return <main className="container"><h2>{t('Exam not found')}</h2></main>
 
   const attempts = getAttempts()
   const rows = testsFor(exam).map((test) => ({ test, st: testStatus(test, attempts) }))
@@ -29,24 +32,25 @@ export default function Exam() {
     ['⏳', rows.filter((r) => r.st.state === 'progress').length, 'in progress'],
     ['📈', avg === null ? '–' : `${avg}%`, 'average score'],
   ]
+  const stateLabel = { new: 'New', progress: 'In progress', done: 'Completed' }
 
   return (
     <main className="container" style={accent(exam.category)}>
       <section className="ex-hero">
         <span className="ex-logo"><ExamLogo exam={exam} size={44} /></span>
         <div className="grow">
-          <p>{exam.category}</p>
-          <h2>{exam.name} Test Series</h2>
-          <p><span className="plus">+{exam.marks}</span> correct · <span className="minus">−{exam.negative}</span> wrong (practice values)</p>
+          <p>{word(exam.category)}</p>
+          <h2>{t('{exam} Test Series', { exam: pair(exam.name, exam.hi) })}</h2>
+          <p><span className="plus">+{exam.marks}</span> {t('correct')} · <span className="minus">−{exam.negative}</span> {t('wrong')} {t('(practice values)')}</p>
         </div>
         <div className="ex-stats">
-          {stats.map(([icon, value, label]) => <div key={label}><span>{icon}</span><b>{value}</b>{label}</div>)}
+          {stats.map(([icon, value, label]) => <div key={label}><span>{icon}</span><b>{value}</b>{t(label)}</div>)}
         </div>
       </section>
 
       <div className="chips">
         {FILTERS.map(([id, label]) => (
-          <button key={id} className={id === filter ? 'chip active' : 'chip'} onClick={() => setFilter(id)}>{label}</button>
+          <button key={id} className={id === filter ? 'chip active' : 'chip'} onClick={() => setFilter(id)}>{t(label)}</button>
         ))}
       </div>
 
@@ -55,18 +59,22 @@ export default function Exam() {
           <article key={test.id} className={`tcard ${st.state}`}>
             <div className="tcard-top">
               <span className="t-icon">{test.icon}</span>
-              <span className={`badge-s ${st.state}`}>{{ new: 'New', progress: 'In progress', done: 'Completed' }[st.state]}</span>
+              <span className={`badge-s ${st.state}`}>{t(stateLabel[st.state])}</span>
             </div>
-            <h3>{test.title}</h3>
-            <p className="meta"><span>❓ {test.questions.length} questions</span><span>⏱ {test.minutes} min</span><span>🏅 {test.questions.length * exam.marks} marks</span></p>
+            <h3>{title(test)}</h3>
+            <p className="meta">
+              <span>❓ {t('{n} questions', { n: test.questions.length })}</span>
+              <span>⏱ {t('{n} min', { n: test.minutes })}</span>
+              <span>🏅 {t('{n} marks', { n: test.questions.length * exam.marks })}</span>
+            </p>
 
-            {st.state === 'new' && <p className="muted note">Not attempted yet. All {test.questions.length} questions pending.</p>}
+            {st.state === 'new' && <p className="muted note">{t('Not attempted yet. All {n} questions pending.', { n: test.questions.length })}</p>}
 
             {st.state === 'progress' && (
               <div className="prog">
                 <div className="bar"><div style={{ width: `${(st.live.answered / test.questions.length) * 100}%` }} /></div>
-                <p><b>{st.live.answered}</b> answered · <b>{st.live.pending}</b> pending</p>
-                <p className="muted">{st.live.secondsLeft ? `${mmss(st.live.secondsLeft)} left` : 'Time is up. Open to see your result.'}</p>
+                <p>{t('{a} answered · {p} pending', { a: st.live.answered, p: st.live.pending })}</p>
+                <p className="muted">{st.live.secondsLeft ? t('{time} left', { time: mmss(st.live.secondsLeft) }) : t('Time is up. Open to see your result.')}</p>
               </div>
             )}
 
@@ -74,23 +82,23 @@ export default function Exam() {
               <div className="last">
                 <div className="ring" style={{ '--p': st.last.pct }}><span>{st.last.pct}%</span></div>
                 <div>
-                  <p><b>{st.last.result.score}</b>/{st.last.result.maxScore} · {st.last.result.accuracy}% accuracy</p>
-                  <p className="muted">{st.last.result.correct} correct · {st.last.result.wrong} wrong · {st.last.result.skipped} skipped</p>
-                  <p className="muted">Last: {new Date(st.last.date).toLocaleDateString()} · Best {st.best}% · {st.count} attempt{st.count > 1 ? 's' : ''}</p>
+                  <p><b>{st.last.result.score}</b>/{st.last.result.maxScore} · {t('{n}% accuracy', { n: st.last.result.accuracy })}</p>
+                  <p className="muted">{t('{c} correct · {w} wrong · {s} skipped', { c: st.last.result.correct, w: st.last.result.wrong, s: st.last.result.skipped })}</p>
+                  <p className="muted">{t('Last: {date} · Best {best}% · {n} attempts', { date: new Date(st.last.date).toLocaleDateString(), best: st.best, n: st.count })}</p>
                 </div>
               </div>
             )}
 
             <div className="tcard-actions">
               {st.state === 'progress'
-                ? <Link className="btn" to={`/test/${test.id}`}>Resume</Link>
-                : <button className="btn" onClick={() => setStarting(test)}>{st.state === 'done' ? 'Reattempt' : 'Start test'}</button>}
-              {st.state === 'done' && <Link className="btn ghost" to={`/result/${st.last.id}`}>View result</Link>}
+                ? <Link className="btn" to={`/test/${test.id}`}>{t('Resume')}</Link>
+                : <button className="btn" onClick={() => setStarting(test)}>{st.state === 'done' ? t('Reattempt') : t('Start test')}</button>}
+              {st.state === 'done' && <Link className="btn ghost" to={`/result/${st.last.id}`}>{t('View result')}</Link>}
             </div>
           </article>
         ))}
       </div>
-      {!shown.length && <p className="muted center">No tests in this view yet.</p>}
+      {!shown.length && <p className="muted center">{t('No tests in this view yet.')}</p>}
       {starting && <StartModal test={starting} onClose={() => setStarting(null)} />}
     </main>
   )

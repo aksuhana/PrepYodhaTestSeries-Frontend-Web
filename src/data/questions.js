@@ -2,7 +2,9 @@
 const q = (id, subject, text, options, answer, explanation) =>
   ({ id, subject, text, options, answer, explanation })
 
-export const QUESTIONS = [
+import { HI } from './questions.hi.js'
+
+const RAW = [
   q('m1', 'Maths', 'What is 15% of 240?', ['32', '36', '38', '40'], 1, '10% is 24 and 5% is 12, so 15% is 36.'),
   q('m2', 'Maths', 'A train covers 180 km in 3 hours. What is its speed in m/s?', ['16.67', '18', '20', '60'], 0, '60 km/h = 60 × 5/18 = 16.67 m/s.'),
   q('m3', 'Maths', 'Simple interest on ₹5,000 at 8% per year for 2 years is:', ['₹400', '₹600', '₹800', '₹832'], 2, 'SI = 5000 × 8 × 2 / 100 = 800.'),
@@ -27,3 +29,5 @@ export const QUESTIONS = [
   q('e4', 'English', 'Choose the correctly spelt word.', ['Recieve', 'Receive', 'Receeve', 'Receve'], 1, '"i before e, except after c."'),
   q('e5', 'English', 'Choose the correct sentence.', ['He do not know.', 'He does not knows.', 'He does not know.', 'He not know.'], 2, '"Does not" takes the base verb.'),
 ]
+
+export const QUESTIONS = RAW.map((x) => ({ ...x, hi: HI[x.id] }))

@@ -1,5 +1,10 @@
 // Small SVG/CSS charts with no library.
+import { useLang } from '../i18n/LangContext.jsx'
+import { mmss } from '../lib/format.js'
+import { pair } from '../i18n/translate.js'
+
 export const COLORS = { correct: '#16a34a', wrong: '#d92d20', skipped: '#adb5bd' }
+const STATUS = { correct: 'Correct', wrong: 'Wrong', skipped: 'Skipped' }
 
 export function Donut({ parts, centre, sub }) {
   const total = parts.reduce((sum, p) => sum + p.value, 0) || 1
@@ -32,14 +37,15 @@ export function Donut({ parts, centre, sub }) {
 }
 
 export function SubjectBars({ subjects }) {
+  const { t, word } = useLang()
   return (
     <div className="sbars">
       {Object.entries(subjects).map(([name, s]) => {
         const skipped = s.total - s.correct - s.wrong
         return (
           <div key={name} className="sbar">
-            <span>{name}</span>
-            <div className="sbar-track" title={`${s.correct} correct, ${s.wrong} wrong, ${skipped} skipped`}>
+            <span>{word(name)}</span>
+            <div className="sbar-track" title={t('{c} correct, {w} wrong, {k} skipped', { c: s.correct, w: s.wrong, k: skipped })}>
               <div style={{ width: `${(s.correct / s.total) * 100}%`, background: COLORS.correct }} />
               <div style={{ width: `${(s.wrong / s.total) * 100}%`, background: COLORS.wrong }} />
               <div style={{ width: `${(skipped / s.total) * 100}%`, background: COLORS.skipped }} />
@@ -52,20 +58,19 @@ export function SubjectBars({ subjects }) {
   )
 }
 
-const mmss = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`)
-
 // One bar per question, tall = more time. Colour shows the outcome.
 export function TimeBars({ rows, onPick }) {
+  const { t } = useLang()
   const times = rows.map((r) => r.time ?? 0)
   const max = Math.max(...times, 1)
   const avg = times.reduce((a, b) => a + b, 0) / rows.length
   return (
     <div className="tbars">
       <div className="tbars-plot">
-        <span className="avg-line" style={{ bottom: `${(avg / max) * 100}%` }}><em>avg {mmss(Math.round(avg))}</em></span>
+        <span className="avg-line" style={{ bottom: `${(avg / max) * 100}%` }}><em>{t('avg {time}', { time: mmss(t, Math.round(avg)) })}</em></span>
         {rows.map((r) => (
-          <button key={r.q.id} className="tbar" onClick={() => onPick(r.i)} aria-label={`Question ${r.i + 1}, ${mmss(r.time ?? 0)}, ${r.status}`}
-            title={`Q${r.i + 1} · ${mmss(r.time ?? 0)} · ${r.status}`}>
+          <button key={r.q.id} className="tbar" onClick={() => onPick(r.i)} aria-label={t('Question {n}, {time}, {status}', { n: r.i + 1, time: mmss(t, r.time ?? 0), status: t(STATUS[r.status]) })}
+            title={`Q${r.i + 1} · ${mmss(t, r.time ?? 0)} · ${t(STATUS[r.status])}`}>
             <span style={{ height: `${Math.max(3, ((r.time ?? 0) / max) * 100)}%`, background: COLORS[r.status] }} />
           </button>
         ))}
@@ -77,19 +82,22 @@ export function TimeBars({ rows, onPick }) {
 
 // The whole paper as one strip: each question's width is the time it took.
 export function Timeline({ rows }) {
+  const { t } = useLang()
   return (
-    <div className="timeline" role="img" aria-label="Time taken by each question in order">
+    <div className="timeline" role="img" aria-label={t('Time taken by each question in order')}>
       {rows.map((r) => (
-        <span key={r.q.id} style={{ flexGrow: Math.max(r.time ?? 0, 1), background: COLORS[r.status] }} title={`Q${r.i + 1} · ${mmss(r.time ?? 0)} · ${r.status}`} />
+        <span key={r.q.id} style={{ flexGrow: Math.max(r.time ?? 0, 1), background: COLORS[r.status] }} title={`Q${r.i + 1} · ${mmss(t, r.time ?? 0)} · ${t(STATUS[r.status])}`} />
       ))}
     </div>
   )
 }
 
 export function RankBadge({ tier, size = 120 }) {
+  const { lang, t } = useLang()
+  const rank = lang === 'en' ? tier.name : tier.hi
   const stars = '★'.repeat(tier.stars) + '☆'.repeat(5 - tier.stars)
   return (
-    <svg width={size} height={size * 1.15} viewBox="0 0 120 138" role="img" aria-label={`${tier.name} rank`}>
+    <svg width={size} height={size * 1.15} viewBox="0 0 120 138" role="img" aria-label={t('{rank} rank', { rank: pair(tier.name, tier.hi) })}>
       <defs>
         <linearGradient id="badge-g" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={tier.color} />
@@ -98,8 +106,8 @@ export function RankBadge({ tier, size = 120 }) {
       </defs>
       <path d="M60 4 L110 22 V66 C110 98 88 122 60 134 C32 122 10 98 10 66 V22 Z" fill="url(#badge-g)" stroke="#fff" strokeWidth="4" />
       <path d="M60 16 L100 30 V66 C100 92 82 112 60 122 C38 112 20 92 20 66 V30 Z" fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="1.5" />
-      <text x="60" y="62" textAnchor="middle" fontSize="30" fontWeight="800" fill="#fff">{tier.name[0]}</text>
-      <text x="60" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff" letterSpacing="1">{tier.name.toUpperCase()}</text>
+      <text x="60" y="62" textAnchor="middle" fontSize="30" fontWeight="800" fill="#fff">{rank[0]}</text>
+      <text x="60" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff" letterSpacing="1">{rank.toUpperCase()}</text>
       <text x="60" y="102" textAnchor="middle" fontSize="13" fill="#ffd36b" letterSpacing="2">{stars}</text>
     </svg>
   )
@@ -118,10 +126,11 @@ export function Mark({ kind, size = 24, color = 'currentColor', width = 2.6 }) {
 
 // Marks inside a ring, like 78/100.
 export function ScoreRing({ score, max, pct }) {
+  const { t } = useLang()
   const R = 72
   const C = 2 * Math.PI * R
   return (
-    <svg className="score-ring" viewBox="0 0 180 180" role="img" aria-label={`${score} marks out of ${max}, ${pct} percent`}>
+    <svg className="score-ring" viewBox="0 0 180 180" role="img" aria-label={t('{score} marks out of {max}, {pct} percent', { score, max, pct })}>
       <defs>
         <linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffd36b" /><stop offset="1" stopColor="#ff7a1f" /></linearGradient>
       </defs>
@@ -131,7 +140,7 @@ export function ScoreRing({ score, max, pct }) {
       <text x="90" y="92" textAnchor="middle" fill="#fff" fontWeight="800">
         <tspan fontSize="40">{score}</tspan><tspan fontSize="21" opacity=".75">/{max}</tspan>
       </text>
-      <text x="90" y="118" textAnchor="middle" fill="#ffd36b" fontSize="15" fontWeight="700">{pct}% score</text>
+      <text x="90" y="118" textAnchor="middle" fill="#ffd36b" fontSize="15" fontWeight="700">{t('{pct}% score', { pct })}</text>
     </svg>
   )
 }

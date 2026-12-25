@@ -81,3 +81,23 @@
 
 ## GitHub (2026-12-29)
 Repo initialised on branch main, remote origin = github.com/aksuhana/PrepYodhaTestSeries-Frontend-Web. First commit pushed with README.md only; the rest of the project is not committed yet.
+
+## Question paper redesign with watermark (2026-12-29, branch development)
+**Request:** Watermark on the question paper, a more beautiful paper, and better icons for the question paper and answer key buttons.
+
+**Done:** The question paper is now an A4-style sheet: brand header, candidate name and photo, exam title, info strip, general instructions, coloured section bands (A to D), numbered questions with lettered option circles, footer. A diagonal watermark ("PREPYODHA" plus the candidate name and date) is an inline SVG so it prints; checked in a generated PDF. The four report buttons are now icon cards with new line icons (`src/components/PaperIcons.jsx`); the same icons are on the modal tabs and buttons.
+
+**Gotcha:** The class name `sheet` is already used by the test screen's mobile palette overlay, so the paper uses `qp-sheet`.
+
+**Not committed yet:** these changes are on the development branch, uncommitted.
+
+## Language modes: ENG, हिन्दी, हिन्दी/ENG (branch development)
+**Request:** Translation with three modes. ENG as before, Hindi where everything is Hindi, and Hindi/English showing both.
+
+**Done:** A switch in the header (and in the start modal and the test bar) saves the choice in `py:lang`. The English sentence is the dictionary key: `src/i18n/hi.js` maps it to Hindi, `src/i18n/translate.js` (pure) fills `{vars}` and joins "hindi / english" in both mode, `src/i18n/LangContext.jsx` gives components `useLang()` (`t`, `name`, `word`, `title`, `kind`) plus `<Lx en hi>` for content and `<LangSwitch>`. Every page, the report, paper modal, charts, the "Where to focus" advice (`focusPlan(test, attempt, t)`), rank names and quotes are translated. Questions and revision notes carry Hindi in `src/data/questions.hi.js` and `material.js`. In both mode content shows Hindi first with a small English line under it.
+
+**Checked:** `npm test` (15 pass, including a scan that every `t('...')` key exists in `hi.js`, placeholder parity, every question/note has Hindi), build, headless Chrome through all pages in hi and both modes at 1280px and 390px: no missing keys (`window.__missingHindi`), no horizontal overflow, no errors.
+
+**Limits:** English-section questions (synonyms, grammar) stay English on purpose, with Hindi solutions. Only the 20 sample questions exist. Exam acronyms stay in Latin letters. In both mode the greeting in the report repeats the name ("Rahul, ... / Rahul, ..."). Hindi wording was written by Claude and should be reviewed by a native speaker.
+
+**Not committed yet:** changes are on the development branch, uncommitted.

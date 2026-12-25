@@ -19,8 +19,8 @@ test('rank follows score percentage', () => {
 })
 
 test('every rank has quotes and the pick is stable', () => {
-  for (const t of TIERS) assert.ok(pickQuote(t.name, 'abc').length > 10)
-  assert.equal(pickQuote('Warrior', '42'), pickQuote('Warrior', '42'))
+  for (const t of TIERS) { const q = pickQuote(t.name, 'abc'); assert.ok(q.en.length > 10 && q.hi.length > 10) }
+  assert.deepEqual(pickQuote('Warrior', '42'), pickQuote('Warrior', '42'))
 })
 
 test('focus plan points at the weakest subject and the marks lost', () => {
